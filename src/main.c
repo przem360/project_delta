@@ -1,0 +1,106 @@
+#include <stdio.h>
+#include <string.h>
+#include "character.h"
+#include "settings.h"
+#include "log.h"
+#include "globals.h"
+#include "ui.h"
+#include "scenes.h"
+#include "battle.h"
+#include "helpers.h"
+
+int fallback_mode = 0;
+char selected_scene_id[11] = "";
+// struct game_settings settings;
+
+
+/* Effects applied on entering a scene. */
+static void apply_scene_effects(const struct scene *sc) {
+    /* Save-point scenes restore health (temporary rule, until scenes get a proper "heal" field) */
+    if (strncmp(sc->name, "Save Point", 10) == 0) {
+        protagonist.health = protagonist.max_health;
+    }
+    /* Scenes flagged with restore_variant give the shield back */
+    if (sc->restore_variant) {
+        protagonist.variant = 'd';
+    }
+}
+
+int game_loop(void) {
+    char previous_scene_id[11] = "";
+    char current_scene_id[11];
+    int idx;
+    int force_alt;
+    char required_test;
+    int result;
+    int skip_effects = 0;   /* set when re-entering a scene after the shield was lost */
+
+    while (1) {
+        idx = get_scene_index_by_id(selected_scene_id);
+        if (idx < 0) {
+            var_log("ss", "game_loop(): unknown scene id:", selected_scene_id);
+            break;
+        }
+        snprintf(current_scene_id, sizeof(current_scene_id), "%s", selected_scene_id);
+
+        if (!skip_effects) { apply_scene_effects(&scenes[idx]); }
+        skip_effects = 0;
+
+        /* Skill test decides standard vs ALT version */
+        force_alt = 0;
+        required_test = scene_needs_test(current_scene_id);
+        if (required_test != 'n') {
+            if (check_skills(required_test, scene_test_difficulty(current_scene_id))) { force_alt = 1; }
+        }
+
+        /* Ending scene (no actions): show it, then finish the game.
+         * Must be checked BEFORE ui_show_scene(), which can't handle zero actions. */
+        if (count_actions(&scenes[idx], force_alt) == 0) {
+            show_message(force_alt ? scenes[idx].scene_text_alt : scenes[idx].scene_text, "Exit");
+            break;
+        }
+
+        result = ui_show_scene(current_scene_id, force_alt);
+        if (result < 0) { break; }   /* player quit */
+
+        /* Battle scene: any target other than win_target_id means the battle was lost */
+        if (scenes[idx].win_target_id[0] != '\0' &&
+            strcmp(selected_scene_id, scenes[idx].win_target_id) != 0) {
+            if (protagonist.variant == 'd' && previous_scene_id[0] != '\0') {
+                protagonist.variant = 'n';
+                snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", previous_scene_id);
+                skip_effects = 1;
+                show_message("Your shield shatters, but you escape the fight.", "Continue");
+            }
+            /* else: variant 'n' -> keep the original target (game over scene) */
+        }
+
+        snprintf(previous_scene_id, sizeof(previous_scene_id), "%s", current_scene_id);
+    }
+    return 0;
+}
+
+int main(int argc, char *argv[]) {
+    var_log("sss", GAME_TITLE, "version:", GAME_VERSION, "started.");
+    // check argument
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--force-txt") == 0 || strcmp(argv[i], "-t") == 0) {
+            fallback_mode = 1;
+        }
+    }
+
+    if (ui_init() != 0) {
+        fprintf(stderr, "Critical error: Could not load an interface.\n");
+        var_log("s","Critical error: Could not load an interface.\n");
+        return 1;
+    }
+    settings_load(SETTINGS_FILENAME);
+    log_set_enabled(settings.log);
+    dice_seed();
+    character_create_new("Chris", "gfx/sprites");
+    strcpy(selected_scene_id, "g09");
+    game_loop();
+    // ui_show_scene("g09");
+    ui_close();
+    return 0;
+}

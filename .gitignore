@@ -1,0 +1,8 @@
+# Ignore the references, illustrations and backup directories in the project root, including all its contents
+/references/
+/illustrations_raw/
+/backups/
+/sprites/
+
+# Ignore all .txt files, in any directory
+*.txt
