@@ -47,6 +47,9 @@ static int ui_sdl_build_sprite_path(const struct scene *scene, char *out, size_t
     }
     name[i] = '\0';
 
+    if (force_shield_on == 1)  { protagonist.variant = 'd'; }
+    if (force_shield_off == 1) { protagonist.variant = 'n'; }
+
     snprintf(out, size, "%s/%s_%s_%c.png", protagonist.folder, name, scene->sprite_type, protagonist.variant);
     return 1;
 }

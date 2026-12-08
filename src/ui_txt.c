@@ -14,12 +14,13 @@ int get_action_number(int a_max)
     {
         printf("Choose action (1-%d): ", a_max);
         result = scanf("%d", &value);
+        if (result == EOF) { return -1;   /* stdin closed: treat as "player quit" */ }
         if (result != 1)
-        {
-            printf("Invalid input. Please enter a number.\n");
-            while ((ch = getchar()) != '\n' && ch != EOF){} // Clear invalid input
-            continue;
-        }
+            {
+                printf("Invalid input. Please enter a number.\n");
+                while ((ch = getchar()) != '\n' && ch != EOF){} // Clear invalid input
+                continue;
+            }
         /* Clear remaining characters on the line */
         while ((ch = getchar()) != '\n' && ch != EOF)
         {

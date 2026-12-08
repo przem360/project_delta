@@ -109,6 +109,9 @@ static void battle_round(const struct enemy *e, int *ehp, int action, char *log,
 /* ---------- full battle ---------- */
 
 int battle_run(int si) {
+    if (lose_next_battle == 1) { lose_next_battle = 0; return 0; var_log("s", "Forced battle lost."); }
+    if (win_next_battle == 1)  { win_next_battle = 0;  return 1; var_log("s", "Forced battle won.");  }
+    if (win_all == 1) { return 1; var_log("s", "Forced battle won."); }
     static const char *const actions[3] = { "Attack", "Defend and counter", "Gamble on luck" };
     const char *fight_btn[1] = { "Fight!" };
     const struct enemy *e;

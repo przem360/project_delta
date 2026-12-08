@@ -10,6 +10,13 @@
 #include "helpers.h"
 
 int fallback_mode = 0;
+
+int lose_next_battle = 0;
+int win_next_battle  = 0;
+int win_all          = 0;
+int force_shield_on  = 0;
+int force_shield_off = 0;
+
 char selected_scene_id[11] = "";
 // struct game_settings settings;
 
@@ -46,6 +53,24 @@ int game_loop(void) {
         if (!skip_effects) { apply_scene_effects(&scenes[idx]); }
         skip_effects = 0;
 
+        /* Battle scene: the battle module shows it and picks the next scene */
+        if (scenes[idx].is_enemy >= 0) {
+            if (battle_run(idx) < 0) { break; }
+
+            /* Lost = next scene is not the win target */
+            if (strcmp(selected_scene_id, scenes[idx].win_target_id) != 0 &&
+                protagonist.variant == 'd' && previous_scene_id[0] != '\0') {
+                protagonist.variant = 'n';
+                snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", previous_scene_id);
+                skip_effects = 1;
+                show_message("Your shield shatters, but you escape the fight.", "Continue");
+            }
+            /* else: variant 'n' -> keep the original target (game over scene) */
+
+            snprintf(previous_scene_id, sizeof(previous_scene_id), "%s", current_scene_id);
+            continue;
+        }
+
         /* Skill test decides standard vs ALT version */
         force_alt = 0;
         required_test = scene_needs_test(current_scene_id);
@@ -53,8 +78,7 @@ int game_loop(void) {
             if (check_skills(required_test, scene_test_difficulty(current_scene_id))) { force_alt = 1; }
         }
 
-        /* Ending scene (no actions): show it, then finish the game.
-         * Must be checked BEFORE ui_show_scene(), which can't handle zero actions. */
+        /* Ending scene (no actions): show it, then finish the game. */
         if (count_actions(&scenes[idx], force_alt) == 0) {
             show_message(force_alt ? scenes[idx].scene_text_alt : scenes[idx].scene_text, "Exit");
             break;
@@ -63,30 +87,21 @@ int game_loop(void) {
         result = ui_show_scene(current_scene_id, force_alt);
         if (result < 0) { break; }   /* player quit */
 
-        /* Battle scene: any target other than win_target_id means the battle was lost */
-        if (scenes[idx].win_target_id[0] != '\0' &&
-            strcmp(selected_scene_id, scenes[idx].win_target_id) != 0) {
-            if (protagonist.variant == 'd' && previous_scene_id[0] != '\0') {
-                protagonist.variant = 'n';
-                snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", previous_scene_id);
-                skip_effects = 1;
-                show_message("Your shield shatters, but you escape the fight.", "Continue");
-            }
-            /* else: variant 'n' -> keep the original target (game over scene) */
-        }
-
         snprintf(previous_scene_id, sizeof(previous_scene_id), "%s", current_scene_id);
     }
     return 0;
 }
 
 int main(int argc, char *argv[]) {
-    var_log("sss", GAME_TITLE, "version:", GAME_VERSION, "started.");
+    var_log("ssss", GAME_TITLE, "version:", GAME_VERSION, "started.");
     // check argument
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--force-txt") == 0 || strcmp(argv[i], "-t") == 0) {
-            fallback_mode = 1;
-        }
+        if (strcmp(argv[i], "--force-txt") == 0 || strcmp(argv[i], "-t") == 0) { fallback_mode = 1; }
+        if (strcmp(argv[i], "--lose-next-battle") == 0) { lose_next_battle = 1; }
+        if (strcmp(argv[i], "--win-next-battle") == 0)  { win_next_battle  = 1; }
+        if (strcmp(argv[i], "--win-all") == 0)          { win_all          = 1; }
+        if (strcmp(argv[i], "--force-shield-on") == 0)  { force_shield_on  = 1; }
+        if (strcmp(argv[i], "--force-shield-off") == 0) { force_shield_off = 1; }
     }
 
     if (ui_init() != 0) {

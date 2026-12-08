@@ -179,6 +179,7 @@ Still open:
 
 Fixed since the first review:
 
+- [x] `scenes_tmp.c` removed from the project
 - [x] `game_loop()` and `scene_needs_test()` disagreed on the "no test" value
 - [x] `force_alt` leaking between scenes
 - [x] `scene_needs_test()` / `scene_test_difficulty()` with an unknown scene id (now return `'n'` / 0)
@@ -187,10 +188,10 @@ Fixed since the first review:
 
 Still open (the UI items come from the older files I was given; verify they are still true):
 
-- [ ] `ui_txt.c`: the selected scene id is always taken from `actions_target_ids`, even when the alt version is shown (`actions_target_ids_alt` should be used).
-- [ ] `ui_txt.c`: `get_action_number(4)` accepts `0` to `4`, but action `0` leads to index `-1`. It should accept `1` to the number of visible actions.
-- [ ] `ui_sdl.c`: the window title was "ASCII Fantasy Tactics"; it should be "Project Delta" (`GAME_TITLE` now exists, so it could use that).
+- [x] `ui_txt.c`: selected scene id taken from the wrong target list when the alt version is shown. Already fixed in the current file.
+- [x] `ui_txt.c`: `get_action_number()` input range. Already fine (accepts `1` to `a_max`).
+- [x] `ui_txt.c`: `get_action_number()` is now called with the number of visible actions. Fine.
+- [x] `ui_sdl.c`: window title is now "Project Delta" (uses `GAME_TITLE`).
+- [x] `ui_txt.c`: `EOF` on stdin no longer loops forever; `get_action_number()` returns a quit value.
 - [ ] `game_loop()`: if the player loses a battle with the shield (`d`) in a scene entered directly from the start (no `previous_scene_id`), the shield is not used up and the game over scene is reached. Probably intended, but worth a note.
 - [ ] `game_loop()`: if the previous scene was itself a fight or a skill-test scene, re-entering it re-runs its test with `skip_effects` set. Check this behaves as intended.
-- [ ] `scenes_tmp.c` is an older copy of `scenes.c`. Remove it from the project when no longer needed.
-- [ ] `AMOUNT_OF_SCENES` (now 81: 80 story scenes + 1 scratch scene) must be updated by hand whenever scenes are added or removed.
