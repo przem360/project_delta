@@ -4,6 +4,8 @@ A scratchpad for things the game does not have yet. Some of these will be implem
 
 Legend: `[ ]` open, `[x]` done, `[~]` dropped
 
+Last audit: based on the current `main.c`, `scenes.c` and `scenes.h`. I have not seen `battle.h`/`battle.c`, the UI files in their current state, or the current `check_skills()`, so items that depend on them are marked "verify".
+
 ---
 
 ## 1. Most important things
@@ -14,19 +16,21 @@ Review the `enum` in `scenes.h` (`FLAG_REPUTATION_TRACKRATS` ... `FLAG_TRAIN_TAS
 
 Findings from the current code:
 
-- The enum is **only defined, never used**. No `.c` file reads or writes a flag.
-- There is no `story_variables[]` array anywhere. In `character.h` it is commented out ("story variables are part of game data, not character").
-- The scene fields meant to drive flags are present but never used: `alteration_flag_index`, `index_of_value_to_alter`, `new_value`. Every scene sets them to `-1` / `0`, and the UI and game loop ignore them.
-- Same for `altering_object_index`, `is_enemy` and `found` (objects, enemies, loot).
-- Flags are not saved: `character_save()` writes stats and inventory only.
+- The enum is **still only defined, never used**. No `.c` file reads or writes a flag, and there is no `story_variables[]` array.
+- `apply_scene_effects()` in `main.c` does only two things: it heals the player in scenes whose name starts with "Save Point", and it sets `protagonist.variant = 'd'` when `restore_variant` is set. It ignores `alteration_flag_index`, `index_of_value_to_alter` and `new_value`.
+- In `scenes.c` all 80 scenes still have `alteration_flag_index = -1`, `altering_object_index = -1`, `index_of_value_to_alter = -1`, and `found = -1`. No scene uses these mechanisms.
+- `restore_variant` exists in `scenes.h` and is handled in `main.c`, but **no scene sets it**, so the shield is never given back (apart from the initial state).
+- Flags are not saved: `character_save()` writes stats and inventory only, and nothing calls it yet.
 
 Questions to decide:
 
 - [ ] Do we want flags at all, or is the story simple enough to do without them?
 - [ ] If yes: where do they live (global array in game state), and are they saved and loaded with the character?
-- [ ] Implement "side effect on entering a scene" (`index_of_value_to_alter` / `new_value`) in `game_loop()`.
+- [ ] Extend `apply_scene_effects()` to handle `index_of_value_to_alter` / `new_value`.
 - [ ] Implement flag-based text/action alteration (`alteration_flag_index`), or drop that mechanism.
 - [ ] Decide whether the alteration mechanisms stay "exactly one per scene" (skill check **or** flag **or** object).
+- [ ] Replace the name-based "Save Point" check with a proper field (the code comment already says so), for example `heal` or a general "effects" field.
+- [ ] Set `restore_variant = 1` in the scenes where the shield should come back (which ones? maybe the save points or a shop/NPC scene).
 
 Where each flag would probably be used (my guesses from the scene texts, please correct against the Twine source):
 
@@ -52,9 +56,9 @@ Gameplay consequences of having no flags today:
 
 ### 1.2 Scene audit: unused and obsolete scenes
 
-Reachability checked by following all `actions_target_ids` (and `_alt`) from the start scene `g09`.
+Reachability checked by following all `actions_target_ids` (and `_alt`) from the start scene `g09`. All targets point to existing scenes (no dangling ids).
 
-**Unreachable scenes (nothing links to them):**
+**Unreachable scenes (nothing links to them), unchanged since the last audit:**
 
 - [ ] `g38` Rival Retrieval Team
 - [ ] `g39` Rival Team, Avoid
@@ -65,49 +69,47 @@ Reachability checked by following all `actions_target_ids` (and `_alt`) from the
 
 Decide for each: link it into the story (the rival team probably belongs between the Clinic/Shrine and the Access Shaft `g42`) or delete it.
 
-**Placeholder "pick the outcome yourself" scenes.**
-These offer buttons such as "Win the fight" / "Lose the fight" or "Hacked" / "Failed". They only exist because real battles and skill checks were not implemented. Once those work, each of them should be replaced by a proper mechanism or merged into a neighbouring scene.
+**Placeholder scenes still present in `scenes.c`.**
 
-Fights (use `win_target_id`, to be replaced by real battles):
+- [ ] `g21` (Fisherman) and `g22` (Mother) still contain `PLACEHOLDER:` text.
 
-- [ ] `g06` Battle the Gatekeeper
-- [ ] `g30` Clinic Laboratory Fight
-- [ ] `g40` Rival Team, Confront
-- [ ] `g47` Substation Drone
-- [ ] `g50` Blow Hinges
-- [ ] `g54` Tunnel Attack
-- [ ] `g58` Engineer, Demand
-- [ ] `g76` Cargo Cars
+**Fight scenes.** All eight now have an `is_enemy` index (0 to 7), so the battle system has data for them. Their data still contains the old "Win the fight" / "Lose the fight" buttons, and `win_target_id` decides the outcome in `game_loop()`:
 
-Skill-test outcomes (to be replaced by `skill_check` plus `_alt` text and actions):
+- [ ] Verify how `battle.c` and the UIs use these scenes. If the real battle replaces the two buttons, the labels in the data are now only fallback text and could be cleaned up.
+- Fight scenes: `g06` Gatekeeper, `g30` Clinic Laboratory, `g40` Rival Team (unreachable), `g47` Substation Drone, `g50` Blow Hinges, `g54` Tunnel Attack, `g58` Engineer, `g76` Cargo Cars.
+- [ ] `g50`, `g54` and `g76` use "encounter" wording and have no obvious enemy described in the text; check that the enemy names and text match.
 
-- [ ] `g12` Flood Control Chamber, with outcomes `g15` / `g16`
+**Skill tests.** Only **one** scene has a real test: `g10` (`skill_check = 3`, type `s`). The rest are still "pick the outcome yourself" scenes and should be converted to `skill_check` plus `_alt` text and actions, or merged with neighbours:
+
+- [ ] `g12` Flood Control Chamber ("Cross successfully" / "Fall into the water") with outcomes `g15` / `g16`
 - [ ] `g46` Drone Stealth (slip past or fight)
-- [ ] `g49` Hack Gate, with outcomes `g51` / `g52`
+- [ ] `g49` Hack Gate ("Hacked" / "Failed") with outcomes `g51` / `g52`
 - [ ] `g25` Clinic Favor (open the access panel)
-- [ ] `g74` / `g75` Engine and Control repairs, whose outcomes `g77` / `g79` are always taken today, and failures `g78` / `g80` never are
+- [ ] `g74` / `g75` Engine and Control repairs: they always lead to the success scenes `g77` / `g79`, and the failure scenes `g78` / `g80` are never reached
 - [ ] `g36` Maintenance Cabinet (force the cabinet)
 - [ ] `g20` Clinic Access Check (both actions go to `g27`)
-- [ ] `g10` Negotiate with Gatekeeper is already a real test (`skill_check = 3`, type `s`), but its fail path and the "Go back" label should be double-checked.
+- [ ] `g10` Negotiate with Gatekeeper: the standard version has one action "Go back" leading to the fight `g06`, the alt version has "Go" leading to `g07`. Works, but the label "Go back" for starting a fight is odd.
+- [ ] Verify `check_skills()` (not in the files I have). If it still always returns success, every test passes.
 
 Note: with the current `_alt` mechanism a test only changes the text and the actions of the *same* scene. Scenes whose only job is "show the result of a test" can often be merged with the scene that triggers it.
 
 ### 1.3 Illustrations
 
-Current status: 14 unique illustrations done (some are re-used). Scenes `g02` to `g20` are covered.
+Current status from `scenes.c`: 14 unique illustrations, used by `g02` to `g19`. Some are re-used: `g12` is shared by `g13` and `g15`, `g17` by `g16`, and `g18` by `g19`. There are also `g04_fight` (for `g06`) and `g04_neg` (for `g10`).
 
-- [ ] Illustrate the remaining scenes (`g21` to `g81`)
-- [ ] Decide which scenes share an illustration (Save Points, endings, the Commons, repeated Clinic rooms, ...)
-- [ ] Add the filename to `.illustration` in each scene (max 10 characters, no extension; the file lives in `illustrations/<name>.png`)
+- [ ] `g20` has an empty `.illustration` in `scenes.c`, although you listed it as illustrated. Set the filename or confirm it has no picture.
+- [ ] Illustrate the remaining scenes (`g21` to `g81`, plus any alternative versions)
+- [ ] Decide which scenes share an illustration (Save Points, endings, the Commons, Clinic rooms, ...)
+- [ ] Set the filename in `.illustration` for each scene (max 10 characters, no extension; the file lives in `illustrations/<name>.png`)
 
 ### 1.4 Character sprites for Chris
 
-Only the **back view** is done, in both variants: `n` (no shield) and `d` (default shield).
+Only the **back view** is done, in both variants: `n` (no shield) and `d` (default shield). In `scenes.c`, only `g03` uses a sprite (`"back"`).
 
 - [ ] Export all remaining sprites from `alice_spritesheet.kra`
 - [ ] Optimise them for the game (the originals are big; crop, resize, trim transparent areas, reduce colours if useful)
-- [ ] Settle on a sprite naming convention, e.g. `sprites/<folder>/<sprite_type>_<variant>.png`, matching `sprite_type` in the scene struct
-- [ ] Implement drawing sprites in the SDL UI. The scene fields `sprite_type`, `sprite_x`, `sprite_y`, `sprite_w`, `sprite_h` exist, but `ui_sdl.c` does not draw them yet.
+- [ ] Settle on a sprite naming convention (`character_create_new()` now uses `gfx/sprites` as the folder), e.g. `gfx/sprites/<sprite_type>_<variant>.png`
+- [ ] Set `sprite_type` and the position/size fields in all scenes where Chris appears
 - [ ] NPC sprites (gatekeeper, Track Rats, doctor, Engineer, the woman, the rival team, the drone, ...)
 
 ### 1.5 Forcing the shield variant per scene
@@ -123,7 +125,9 @@ Proposal: add `char force_variant;` to `struct scene`:
 | `'d'` | Force "default shield" |
 | any other char | Reserved for future variants |
 
-Why a char with `'\0'` as "off": variants are already single characters in `struct player_character`, so any future variant works without code changes. Because designated initializers zero-fill omitted fields, **existing scenes need no edits**; only scenes that want to force something set `.force_variant = 'd'`.
+Why a char with `'\0'` as "off": variants are already single characters in `struct player_character`, so any future variant works without code changes. Because designated initializers zero-fill omitted fields, **existing scenes need no edits**; only scenes that want to force something set `.force_variant = 'd'`. (`scene_scratch()` already zeroes the whole struct, so it is fine too.)
+
+How it differs from `restore_variant`: `restore_variant` **changes the game state** (`protagonist.variant`) when entering the scene. `force_variant` should only change **what is drawn** and must not touch `protagonist.variant`.
 
 - [ ] Add the field to `struct scene`
 - [ ] In the SDL sprite drawing: `v = scene->force_variant ? scene->force_variant : protagonist.variant;`
@@ -140,14 +144,21 @@ Why a char with `'\0'` as "off": variants are already single characters in `stru
 - [ ] Create 2x sized illustrations and sprites; let the player pick the UI scale in `settings.cfg` or with a command line argument
 - [ ] Allow even larger scaling (4x, 8x) with nearest-neighbour scaling, so pixel art stays sharp
 
-### Gameplay systems (they appear in the data structures but are not implemented yet)
+### Gameplay systems
 
-- [ ] Real skill checks (currently `check_skills()` in `main.c` always passes)
-- [ ] Real combat (`is_enemy`, `win_target_id`; losing goes to `g08`)
+Done so far:
+
+- [x] Ending scenes (no actions) are shown and end the game
+- [x] Basic battle outcome logic with a shield: a lost battle with shield `d` shatters it (`d` to `n`) and returns to the previous scene
+- [x] Save-point scenes restore health (temporary, name-based)
+
+Still open:
+
+- [ ] Real skill checks for most tests (see 1.2)
 - [ ] Inventory and loot (`MAX_INVENTORY`, `found`, `altering_object_index`)
-- [ ] Saving and loading the game (`character_save()` / `character_load()` exist but are not called anywhere, and the current scene and flags would need saving too)
-- [ ] Save points: scenes `g31` and `g45` are named "Save Point" but do not save anything yet
-- [ ] Health loss and recovery (resting at the save points could restore HP)
+- [ ] Saving and loading the game (`character_save()` / `character_load()` exist but nothing calls them; the current scene and flags would need saving too)
+- [ ] Actual save points: `g31` and `g45` only heal, they do not save
+- [ ] Ways to get the shield back (`restore_variant` exists but no scene uses it)
 
 ---
 
@@ -164,17 +175,22 @@ Why a char with `'\0'` as "off": variants are already single characters in `stru
 
 ---
 
-## 4. Bugs and clean-up noticed while reviewing
+## 4. Bugs and clean-up
 
-Not feature ideas, but worth fixing soon.
+Fixed since the first review:
 
-- [ ] **`game_loop()` in `main.c` and `scene_needs_test()` disagree.** `scene_needs_test()` returns `'n'` when no test is needed, but `game_loop()` compares with `'z'`. Result: every ordinary scene goes through the "test" branch, passes automatically and sets `force_alt = 1`, so alt text (empty in most scenes) is shown. Pick one value for "no test" and use it in both places.
-- [ ] `force_alt` in `game_loop()` is set to 1 on a passed test and **never reset to 0**, so it leaks into following scenes. Reset it at the start of every iteration.
-- [ ] `scene_needs_test()` and `scene_test_difficulty()` do not handle `get_scene_index_by_id()` returning `-1` (unknown scene id).
+- [x] `game_loop()` and `scene_needs_test()` disagreed on the "no test" value
+- [x] `force_alt` leaking between scenes
+- [x] `scene_needs_test()` / `scene_test_difficulty()` with an unknown scene id (now return `'n'` / 0)
+- [x] Unknown scene id in `game_loop()` (now logged and the loop ends)
+- [x] Ending scenes with zero actions
+
+Still open (the UI items come from the older files I was given; verify they are still true):
+
 - [ ] `ui_txt.c`: the selected scene id is always taken from `actions_target_ids`, even when the alt version is shown (`actions_target_ids_alt` should be used).
 - [ ] `ui_txt.c`: `get_action_number(4)` accepts `0` to `4`, but action `0` leads to index `-1`. It should accept `1` to the number of visible actions.
-- [ ] `ui_sdl.c`: the window title is still "ASCII Fantasy Tactics"; it should be "Project Delta".
-- [ ] `scenes.h`: scene text buffers are 321 characters; keep an eye on this when writing longer descriptions (the compiler silently truncates nothing, it will warn or fail on literals that are too long).
-- [ ] `g38` has a trailing comma in its `.actions` list (`"Ask who they work for", "",`). It is legal C but inconsistent with the other scenes.
+- [ ] `ui_sdl.c`: the window title was "ASCII Fantasy Tactics"; it should be "Project Delta" (`GAME_TITLE` now exists, so it could use that).
+- [ ] `game_loop()`: if the player loses a battle with the shield (`d`) in a scene entered directly from the start (no `previous_scene_id`), the shield is not used up and the game over scene is reached. Probably intended, but worth a note.
+- [ ] `game_loop()`: if the previous scene was itself a fight or a skill-test scene, re-entering it re-runs its test with `skip_effects` set. Check this behaves as intended.
 - [ ] `scenes_tmp.c` is an older copy of `scenes.c`. Remove it from the project when no longer needed.
-- [ ] `AMOUNT_OF_SCENES` must be updated by hand whenever scenes are added or removed (currently 80).
+- [ ] `AMOUNT_OF_SCENES` (now 81: 80 story scenes + 1 scratch scene) must be updated by hand whenever scenes are added or removed.
