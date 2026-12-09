@@ -10,6 +10,14 @@ Last audit: based on the current `main.c`, `scenes.c` and `scenes.h`. I have not
 
 ## 1. Most important things
 
+### 1.0 Gameplay features
+
+ - In scenes add separate fields for enemy and npc sprites.
+ - In scenes make sure to change `is_enemy` if player won the battle (remove the enemy from the scene).
+ - Keep track of visited scenes. Either by introducing history array or by adding `int visited` to `struct scene`.
+ - Add `int save_point` to indicate that the scene is a Save Point. Use it in `apply_scene_effects()`.
+ - Add `int restore_hp` indicates the value that will be added to hp when scene is visited. If `restore_hp > protagonist.max_health` set `protagonist.health` to `protagonist.max_health`. Use it in `apply_scene_effects()`.
+
 ### 1.1 Story flags audit
 
 Review the `enum` in `scenes.h` (`FLAG_REPUTATION_TRACKRATS` ... `FLAG_TRAIN_TASKS_DONE`, `STORY_FLAG_COUNT`).
@@ -104,11 +112,10 @@ Current status from `scenes.c`: 14 unique illustrations, used by `g02` to `g19`.
 
 ### 1.4 Character sprites for Chris
 
-Only the **back view** is done, in both variants: `n` (no shield) and `d` (default shield). In `scenes.c`, only `g03` uses a sprite (`"back"`).
+Only the **back view**, **front view** and **gun** are done, in both variants: `n` (no shield) and `d` (default shield). In `scenes.c`, only `g03`, `g04`, `g05`, `g06` are using sprites.
 
 - [ ] Export all remaining sprites from `alice_spritesheet.kra`
 - [ ] Optimise them for the game (the originals are big; crop, resize, trim transparent areas, reduce colours if useful)
-- [ ] Settle on a sprite naming convention (`character_create_new()` now uses `gfx/sprites` as the folder), e.g. `gfx/sprites/<sprite_type>_<variant>.png`
 - [ ] Set `sprite_type` and the position/size fields in all scenes where Chris appears
 - [ ] NPC sprites (gatekeeper, Track Rats, doctor, Engineer, the woman, the rival team, the drone, ...)
 
@@ -177,21 +184,7 @@ Still open:
 
 ## 4. Bugs and clean-up
 
-Fixed since the first review:
-
-- [x] `scenes_tmp.c` removed from the project
-- [x] `game_loop()` and `scene_needs_test()` disagreed on the "no test" value
-- [x] `force_alt` leaking between scenes
-- [x] `scene_needs_test()` / `scene_test_difficulty()` with an unknown scene id (now return `'n'` / 0)
-- [x] Unknown scene id in `game_loop()` (now logged and the loop ends)
-- [x] Ending scenes with zero actions
 
 Still open (the UI items come from the older files I was given; verify they are still true):
 
-- [x] `ui_txt.c`: selected scene id taken from the wrong target list when the alt version is shown. Already fixed in the current file.
-- [x] `ui_txt.c`: `get_action_number()` input range. Already fine (accepts `1` to `a_max`).
-- [x] `ui_txt.c`: `get_action_number()` is now called with the number of visible actions. Fine.
-- [x] `ui_sdl.c`: window title is now "Project Delta" (uses `GAME_TITLE`).
-- [x] `ui_txt.c`: `EOF` on stdin no longer loops forever; `get_action_number()` returns a quit value.
-- [ ] `game_loop()`: if the player loses a battle with the shield (`d`) in a scene entered directly from the start (no `previous_scene_id`), the shield is not used up and the game over scene is reached. Probably intended, but worth a note.
-- [ ] `game_loop()`: if the previous scene was itself a fight or a skill-test scene, re-entering it re-runs its test with `skip_effects` set. Check this behaves as intended.
+- [ ] `game_loop()`: if the previous scene was itself a fight or a skill-test scene, re-entering it re-runs its test with `skip_effects` set. Check this behaves as intended. Look at "Keep track of visited scenes" in 1.0.

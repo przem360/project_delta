@@ -43,6 +43,7 @@ int game_loop(void) {
     int skip_effects = 0;   /* set when re-entering a scene after the shield was lost */
 
     while (1) {
+        var_log("ss","Scene:", selected_scene_id);
         idx = get_scene_index_by_id(selected_scene_id);
         if (idx < 0) {
             var_log("ss", "game_loop(): unknown scene id:", selected_scene_id);

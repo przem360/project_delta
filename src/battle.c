@@ -22,10 +22,37 @@ const struct enemy enemies[ENEMY_COUNT] = {
     { "Cargo Beast",     7, 6, 2 },  /* 7: g76 */
 };
 
+/* Backdrop of the scene the current battle was started from. show_choice() applies it
+ * to the scratch scene, because scene_scratch() wipes the scene on every call. */
+static char backdrop_illustration[11] = "";
+static char backdrop_sprite_type[21]  = "";
+static int  backdrop_sprite_x = 0, backdrop_sprite_y = 0;
+static int  backdrop_sprite_w = 0, backdrop_sprite_h = 0;
+
+static void backdrop_set(const struct scene *sc) {
+    snprintf(backdrop_illustration, sizeof(backdrop_illustration), "%s", sc->illustration);
+    snprintf(backdrop_sprite_type, sizeof(backdrop_sprite_type), "%s", sc->sprite_type);
+    backdrop_sprite_x = sc->sprite_x;  backdrop_sprite_y = sc->sprite_y;
+    backdrop_sprite_w = sc->sprite_w;  backdrop_sprite_h = sc->sprite_h;
+}
+
+static void backdrop_clear(void) {
+    backdrop_illustration[0] = '\0';
+    backdrop_sprite_type[0] = '\0';
+    backdrop_sprite_x = backdrop_sprite_y = backdrop_sprite_w = backdrop_sprite_h = 0;
+}
+
 /* ---------- generic screens (reuse ui_show_scene via the scratch scene) ---------- */
 
 int show_choice(const char *text, int count, const char *const *labels) {
     struct scene *s = scene_scratch();
+
+    snprintf(s->illustration, sizeof(s->illustration), "%s", backdrop_illustration);
+    snprintf(s->sprite_type, sizeof(s->sprite_type), "%s", backdrop_sprite_type);
+    s->sprite_x = backdrop_sprite_x;  s->sprite_y = backdrop_sprite_y;
+    s->sprite_w = backdrop_sprite_w;  s->sprite_h = backdrop_sprite_h;
+    snprintf(s->scene_text, sizeof(s->scene_text), "%s", text);
+
     char saved[sizeof(selected_scene_id)];
     int i, r;
 
@@ -109,9 +136,10 @@ static void battle_round(const struct enemy *e, int *ehp, int action, char *log,
 /* ---------- full battle ---------- */
 
 int battle_run(int si) {
-    if (lose_next_battle == 1) { lose_next_battle = 0; return 0; var_log("s", "Forced battle lost."); }
-    if (win_next_battle == 1)  { win_next_battle = 0;  return 1; var_log("s", "Forced battle won.");  }
-    if (win_all == 1) { return 1; var_log("s", "Forced battle won."); }
+    if (lose_next_battle == 1) { var_log("s", "Forced battle lost."); lose_next_battle = 0; return 0; }
+    if (win_next_battle == 1)  { var_log("s", "Forced battle won.");  win_next_battle  = 0; return 1; }
+    if (win_all == 1) { var_log("s", "Forced battle won."); return 1; }
+    backdrop_set(&scenes[si]);
     static const char *const actions[3] = { "Attack", "Defend and counter", "Gamble on luck" };
     const char *fight_btn[1] = { "Fight!" };
     const struct enemy *e;
@@ -125,6 +153,7 @@ int battle_run(int si) {
     if (eidx < 0 || eidx >= ENEMY_COUNT) {
         var_log("ss", "battle_run(): bad enemy index in scene", scenes[si].id);
         snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", win_id);
+        backdrop_clear();
         return 1;
     }
 
@@ -149,11 +178,13 @@ int battle_run(int si) {
         snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", win_id);
         if (show_message(text, "Continue") < 0) { return -1; }
         /* show_message restores selected_scene_id to what we just set */
+        backdrop_clear();
         return 1;
     }
 
     snprintf(text, sizeof(text), "%s\n\nYour strength gives out. Everything goes dark.", log);
     snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", GAMEOVER_SCENE_ID);
     if (show_message(text, "Continue") < 0) { return -1; }
+    backdrop_clear();
     return 0;
 }
