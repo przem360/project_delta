@@ -55,6 +55,7 @@ int ui_txt_show_scene(const char *sid, int force_alt) {
     int count;
     int i;
     const struct scene *sc;
+    char full_text[SCENE_FULL_TEXT_LEN];
 
     current_scene_index = get_scene_index_by_id(sid);
     if (current_scene_index < 0) { return -1; }
@@ -66,7 +67,8 @@ int ui_txt_show_scene(const char *sid, int force_alt) {
 
     printf("\n============================================================\n");
     printf("%-32s HP: %d/%d\n\n", protagonist.name, protagonist.health, protagonist.max_health);
-    printf("%s\n\n", force_alt <= 0 ? sc->scene_text : sc->scene_text_alt);
+    scene_full_text(sc, force_alt, full_text, sizeof(full_text));
+    printf("%s\n\n", full_text);
     printf("------------------------------------------------------------\n");
 
     for (i = 0; i < count; i++) {

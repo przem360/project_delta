@@ -5,7 +5,7 @@ LDFLAGS_NC = -lncurses
 
 # sudo apt install libsdl1.2-dev libsdl-image1.2-dev libsdl-ttf2.0-dev libncurses-dev
 
-OBJS = settings.o main.o battle.o character.o helpers.o log.o scenes.o ui_txt.o
+OBJS = settings.o main.o battle.o npc.o character.o helpers.o log.o scenes.o ui_txt.o
 
 all: game_sdl game_nc
 
@@ -26,6 +26,9 @@ battle.o: battle.c battle.h log.h helpers.h globals.h
 
 character.o: character.c character.h log.h helpers.h
 	$(CC) $(CFLAGS) -c character.c -o character.o
+
+npc.o: npc.c npc.h log.h
+	$(CC) $(CFLAGS) -c npc.c -o npc.o
 
 helpers.o: helpers.c settings.h helpers.h
 	$(CC) $(CFLAGS) -c helpers.c -o helpers.o

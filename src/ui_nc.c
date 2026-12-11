@@ -1,16 +1,13 @@
 #include <stdio.h>
-#include <ctype.h>
+//#include <ctype.h>
 #include <ncurses.h>
-#include <string.h>
+//#include <string.h>
 #include "scenes.h"
 #include "character.h"
-#include "helpers.h"
+//#include "helpers.h"
 #include "settings.h"
 #include "ui_nc.h"
 #include "globals.h"
-
-#include <ctype.h>
-#include <string.h>
 #include <ncurses.h>
 
 int ui_nc_print_wrapped(int row, int col, int width, const char *text) {
@@ -83,6 +80,7 @@ int ui_nc_show_scene(const char *sid, int force_alt) {
     int i;
     int row;
     int ui_width;
+    char full_text[SCENE_FULL_TEXT_LEN];
 
     current_scene_index = get_scene_index_by_id(sid);
 
@@ -113,8 +111,8 @@ int ui_nc_show_scene(const char *sid, int force_alt) {
         /* Scene description */
         //mvprintw(3, 0, "%s", scenes[current_scene_index].scene_text);
         row = 5;
-        if (force_alt<=0) { row = ui_nc_print_wrapped(row, 0, ui_width, scenes[current_scene_index].scene_text); }
-        else { row = ui_nc_print_wrapped(row, 0, ui_width, scenes[current_scene_index].scene_text_alt); }
+        scene_full_text(&scenes[current_scene_index], force_alt, full_text, sizeof(full_text));
+        row = ui_nc_print_wrapped(row, 0, ui_width, full_text);
         row++;
 
         // mvhline(row, 0, '-', ui_width);

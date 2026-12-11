@@ -18,19 +18,26 @@ int force_shield_on  = 0;
 int force_shield_off = 0;
 
 char selected_scene_id[11] = "";
-// struct game_settings settings;
+const char *start_scene = "g09";
 
 
 /* Effects applied on entering a scene. */
 static void apply_scene_effects(const struct scene *sc) {
-    /* Save-point scenes restore health (temporary rule, until scenes get a proper "heal" field) */
-    if (strncmp(sc->name, "Save Point", 10) == 0) {
+    /* Save-point scenes restore health */
+    if (sc->save_point) {
         protagonist.health = protagonist.max_health;
     }
     /* Scenes flagged with restore_variant give the shield back */
     if (sc->restore_variant) {
         protagonist.variant = 'd';
     }
+}
+
+/* Records that the player is leaving scene `idx`.
+ * 1 = left, 2 = left after passing its skill check. Never lowers an existing value. */
+static void mark_visited(int idx, int skill_passed) {
+    int v = skill_passed ? 2 : 1;
+    if (v > scenes[idx].visited) { scenes[idx].visited = v; }
 }
 
 int game_loop(void) {
@@ -68,6 +75,7 @@ int game_loop(void) {
             }
             /* else: variant 'n' -> keep the original target (game over scene) */
 
+            mark_visited(idx, 0);
             snprintf(previous_scene_id, sizeof(previous_scene_id), "%s", current_scene_id);
             continue;
         }
@@ -76,17 +84,23 @@ int game_loop(void) {
         force_alt = 0;
         required_test = scene_needs_test(current_scene_id);
         if (required_test != 'n') {
-            if (check_skills(required_test, scene_test_difficulty(current_scene_id))) { force_alt = 1; }
+            if (scenes[idx].visited == 2) { force_alt = 1; }   /* passed on an earlier visit: no re-roll */
+            else if (check_skills(required_test, scene_test_difficulty(current_scene_id))) { force_alt = 1; }
         }
 
         /* Ending scene (no actions): show it, then finish the game. */
         if (count_actions(&scenes[idx], force_alt) == 0) {
-            show_message(force_alt ? scenes[idx].scene_text_alt : scenes[idx].scene_text, "Exit");
+            char end_text[SCENE_FULL_TEXT_LEN];
+            scene_full_text(&scenes[idx], force_alt, end_text, sizeof(end_text));
+            show_message(end_text, "Exit");
+            mark_visited(idx, force_alt);
             break;
         }
 
         result = ui_show_scene(current_scene_id, force_alt);
         if (result < 0) { break; }   /* player quit */
+
+        mark_visited(idx, force_alt);   /* force_alt is 1 only when this scene's skill check is passed */
 
         snprintf(previous_scene_id, sizeof(previous_scene_id), "%s", current_scene_id);
     }
@@ -103,6 +117,12 @@ int main(int argc, char *argv[]) {
         if (strcmp(argv[i], "--win-all") == 0)          { win_all          = 1; }
         if (strcmp(argv[i], "--force-shield-on") == 0)  { force_shield_on  = 1; }
         if (strcmp(argv[i], "--force-shield-off") == 0) { force_shield_off = 1; }
+        if (strncmp(argv[i], "--start-in=", 11) == 0)   { start_scene = argv[i] + 11; }
+    }
+
+    if (get_scene_index_by_id(start_scene) < 0) {
+        fprintf(stderr, "Unknown scene id: '%s'\n", start_scene);
+        return 1;
     }
 
     if (ui_init() != 0) {
@@ -113,8 +133,9 @@ int main(int argc, char *argv[]) {
     settings_load(SETTINGS_FILENAME);
     log_set_enabled(settings.log);
     dice_seed();
+    battle_init();
     character_create_new("Chris", "gfx/sprites");
-    strcpy(selected_scene_id, "g09");
+    snprintf(selected_scene_id, sizeof(selected_scene_id), "%s", start_scene);
     game_loop();
     // ui_show_scene("g09");
     ui_close();

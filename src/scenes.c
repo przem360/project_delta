@@ -1,5 +1,7 @@
 #include <string.h>
+#include <stdio.h>
 #include "scenes.h"
+#include "npc.h"
 
 /* Sentinel values for "unused" fields: -1 for alteration_flag_index,
  * altering_object_index, index_of_value_to_alter, is_enemy, and found.
@@ -80,9 +82,10 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g04",
     .zone = 1,
     .name = "Station Concourse",
-    .illustration = "g04",
+    .illustration = "g04_b",
     .sprite_type = "back",
     .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
+    .npc = 1,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -154,7 +157,7 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g06",
     .zone = 1,
     .name = "Battle the Gatekeeper",
-    .illustration = "g04_fight",
+    .illustration = "g04_b",
     .sprite_type = "gun_back",
     .sprite_x = 160, .sprite_y = 80, .sprite_w = 34, .sprite_h = 130,
     .skill_check = 0,
@@ -192,8 +195,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 1,
     .name = "Track Rats' Den",
     .illustration = "g07",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -292,9 +295,10 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g10",
     .zone = 1,
     .name = "Negotiate with Gatekeeper",
-    .illustration = "g04_neg",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .illustration = "g04_b",
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
+    .npc = 2,
     .skill_check = 3,
     .skill_check_type = 's',
     .alteration_flag_index = -1,
@@ -330,8 +334,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 1,
     .name = "Platform's Edge",
     .illustration = "g11",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 185, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -367,8 +371,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 2,
     .name = "Flood Control Chamber",
     .illustration = "g12",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 40, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -403,7 +407,7 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .name = "Flood Chamber Guided",
     .illustration = "g12",
     .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_x = 40, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -437,8 +441,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 2,
     .name = "Cistern Commons",
     .illustration = "g14",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 100, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -472,8 +476,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 2,
     .name = "Flood Chamber Success",
     .illustration = "g12",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 40, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -507,8 +511,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 2,
     .name = "Flood Chamber Failure",
     .illustration = "g17",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -542,8 +546,8 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .zone = 2,
     .name = "Flooded Access Corridor",
     .illustration = "g17",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -576,9 +580,9 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g18",
     .zone = 2,
     .name = "Commons - Patient",
-    .illustration = "g18",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .illustration = "g14",
+    .sprite_type = "back",
+    .sprite_x = 100, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -611,9 +615,9 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g19",
     .zone = 2,
     .name = "Commons - Blunt",
-    .illustration = "g18",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .illustration = "g14",
+    .sprite_type = "back",
+    .sprite_x = 100, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -646,9 +650,9 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .id = "g20",
     .zone = 2,
     .name = "Clinic Access Check",
-    .illustration = "",
-    .sprite_type = "",
-    .sprite_x = 0, .sprite_y = 0, .sprite_w = 0, .sprite_h = 0,
+    .illustration = "g20",
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
     .skill_check = 0,
     .skill_check_type = 0,
     .alteration_flag_index = -1,
@@ -656,15 +660,15 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .scene_text = "The Clinic guard blocks the way. You need a good reputation, a Trackrat token, or enough nerve to get past him.",
     .scene_text_alt = "",
     .actions = {
-        "Enter the Clinic",
+        "Force enter the Clinic",
         "Try to bluff your way in",
         "",
         ""
     },
     .actions_alt = { "", "", "", "" },
     .actions_target_ids = {
-        "g27",
-        "g27",
+        "g20b", // g27
+        "g20c", // g27
         "",
         ""
     },
@@ -674,6 +678,73 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
     .is_enemy = -1,
     .win_target_id = "",
     .found = -1
+},
+
+{
+    .id = "g20b",
+    .zone = 2,
+    .name = "Clinic Access Check",
+    .illustration = "g20",
+    .sprite_type = "back",
+    .sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
+    .skill_check = 0,
+    .skill_check_type = 0,
+    .alteration_flag_index = -1,
+    .altering_object_index = -1,
+    .scene_text = "Do you want to attack The Clinic Guard?.",
+    .scene_text_alt = "",
+    .actions = {
+        "Yes.",
+        "No.",
+        "",
+        ""
+    },
+    .actions_alt = { "", "", "", "" },
+    .actions_target_ids = {
+        "g20b", // g27
+        "g20", // g27
+        "",
+        ""
+    },
+    .actions_target_ids_alt = { "", "", "", "" },
+    .index_of_value_to_alter = -1,
+    .new_value = 0,
+    .is_enemy =  1,
+    .win_target_id = "g27",
+    .found = -1
+},
+{
+.id = "g20c",
+.zone = 2,
+.name = "Clinic Access Check",
+.illustration = "g20",
+.sprite_type = "back",
+.sprite_x = 140, .sprite_y = 80, .sprite_w = 41, .sprite_h = 130,
+.skill_check = 3,
+.skill_check_type = 0,
+.alteration_flag_index = -1,
+.altering_object_index = -1,
+.scene_text = "You have tried to bluff your way in. Apperently it didn't work",
+.scene_text_alt = "You have tried to bluff your way in and it worked.",
+.actions = {
+    "Force enter the Clinic",
+    "",
+    "",
+    ""
+},
+.actions_alt = { "Go", "", "", "" },
+.actions_target_ids = {
+    "g20b",
+    "",
+    "",
+    ""
+},
+.actions_target_ids_alt = { "g27", "", "", "" },
+.index_of_value_to_alter = -1,
+.new_value = 0,
+.is_enemy = -1,
+.win_target_id = "",
+.found = -1
 },
 
 /* PID 21 - source passage content not recovered cleanly */
@@ -1029,6 +1100,7 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
 /* PID 31 */
 {
     .id = "g31",
+    .save_point = 1,
     .zone = 2,
     .name = "Save Point 2",
     .illustration = "",
@@ -1519,6 +1591,7 @@ struct scene scenes[AMOUNT_OF_SCENES] = {
 /* PID 45 */
 {
     .id = "g45",
+    .save_point = 1,
     .zone = 1,
     .name = "Save Point 1",
     .illustration = "",
@@ -2823,6 +2896,14 @@ struct scene *scene_scratch(void) {
     s->is_enemy = -1;
     s->found = -1;
     return s;
+}
+
+void scene_full_text(const struct scene *sc, int force_alt, char *out, size_t n) {
+    const char *base = (force_alt <= 0) ? sc->scene_text : sc->scene_text_alt;
+    const struct npc *np = npc_get(sc->npc);
+
+    if (np != NULL && np->line[0] != '\0') { snprintf(out, n, "%s\n\n%s: %s", base, np->name, np->line); }
+    else { snprintf(out, n, "%s", base); }
 }
 
 char scene_needs_test(const char *sid){

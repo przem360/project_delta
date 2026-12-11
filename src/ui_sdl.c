@@ -6,6 +6,8 @@
 #include <SDL/SDL_image.h>
 #include <SDL/SDL_ttf.h>
 #include "scenes.h"
+#include "battle.h"
+#include "npc.h"
 #include "globals.h"
 #include "ui_sdl.h"
 #include "helpers.h"
@@ -106,8 +108,8 @@ static SDL_Surface *ui_sdl_scale_surface(SDL_Surface *src, int w, int h) {
     return dst;
 }
 
-void ui_sdl_draw_sprite(const struct scene *scene) {
-    char path[256];
+/* Draws the PNG at `path` at (sx, sy) relative to the illustration, scaled to sw x sh (0 = native). */
+static void ui_sdl_blit_sprite(const struct scene *scene, const char *path, int sx, int sy, int sw, int sh) {
     SDL_Surface *image;
     SDL_Surface *scaled;
     SDL_Surface *illustration;
@@ -115,16 +117,14 @@ void ui_sdl_draw_sprite(const struct scene *scene) {
     SDL_Rect clip;
     int w, h;
 
-    if (!ui_sdl_build_sprite_path(scene, path, sizeof(path))) { return; }
-
     image = ui_sdl_get_sprite(path);
     if (image == NULL) { return; }
 
-    w = (scene->sprite_w > 0) ? scene->sprite_w : image->w;
-    h = (scene->sprite_h > 0) ? scene->sprite_h : image->h;
+    w = (sw > 0) ? sw : image->w;
+    h = (sh > 0) ? sh : image->h;
 
-    dst.x = UI_ILLUSTRATION_X + scene->sprite_x;
-    dst.y = UI_ILLUSTRATION_Y + scene->sprite_y;
+    dst.x = UI_ILLUSTRATION_X + sx;
+    dst.y = UI_ILLUSTRATION_Y + sy;
 
 #if UI_SPRITE_CLIP_TO_ILLUSTRATION
     /* Frame = the real size of this scene's illustration; if it has none
@@ -158,6 +158,33 @@ void ui_sdl_draw_sprite(const struct scene *scene) {
 #if UI_SPRITE_CLIP_TO_ILLUSTRATION
     SDL_SetClipRect(screen, NULL);   /* restore: text, stats and actions must draw everywhere */
 #endif
+}
+
+/* Protagonist sprite */
+void ui_sdl_draw_sprite(const struct scene *scene) {
+    char path[256];
+    if (!ui_sdl_build_sprite_path(scene, path, sizeof(path))) { return; }
+    ui_sdl_blit_sprite(scene, path, scene->sprite_x, scene->sprite_y, scene->sprite_w, scene->sprite_h);
+}
+
+/* NPC (whenever the scene has one) and enemy (only while alive). Each uses its own default
+ * sprite/position from npcs[] / enemies[], unless the scene overrides x/y. */
+void ui_sdl_draw_actors(const struct scene *scene) {
+    char path[256];
+    const struct npc *np;
+    if (scene == NULL) { return; }
+
+    np = npc_get(scene->npc);
+    if (np != NULL && np->sprite.file[0] != '\0') {
+        snprintf(path, sizeof(path), "%s/%s.png", UI_NPC_SPRITE_DIR, np->sprite.file);
+        ui_sdl_blit_sprite(scene, path, sprite_x(&np->sprite, &scene->npc_pos), sprite_y(&np->sprite, &scene->npc_pos),
+                           np->sprite.w, np->sprite.h);
+    }
+    if (enemy_alive(scene->is_enemy) && enemies[scene->is_enemy].sprite.file[0] != '\0') {
+        const struct sprite_overlay *sp = &enemies[scene->is_enemy].sprite;
+        snprintf(path, sizeof(path), "%s/%s.png", UI_ENEMY_SPRITE_DIR, sp->file);
+        ui_sdl_blit_sprite(scene, path, sprite_x(sp, &scene->enemy_pos), sprite_y(sp, &scene->enemy_pos), sp->w, sp->h);
+    }
 }
 
 static void ui_sdl_free_sprites(void) {
@@ -492,6 +519,7 @@ int ui_sdl_show_scene(const char *sid, int force_alt) {
     int action_count;
     int selected;
     int row;
+    char full_text[SCENE_FULL_TEXT_LEN];
 
     current_scene_index = get_scene_index_by_id(sid);
 
@@ -508,13 +536,14 @@ int ui_sdl_show_scene(const char *sid, int force_alt) {
 
         ui_sdl_draw_background();
         ui_sdl_draw_illustration(&scenes[current_scene_index]);
+        ui_sdl_draw_actors(&scenes[current_scene_index]);   /* behind the protagonist */
         ui_sdl_draw_sprite(&scenes[current_scene_index]);
         ui_sdl_draw_character_stats();
 
         row = UI_SCENE_TEXT_Y;
 
-        if (force_alt<=0){ row = ui_sdl_draw_scene_text(scenes[current_scene_index].scene_text, row); }
-        else { row = ui_sdl_draw_scene_text(scenes[current_scene_index].scene_text_alt, row); }
+        scene_full_text(&scenes[current_scene_index], force_alt, full_text, sizeof(full_text));
+        row = ui_sdl_draw_scene_text(full_text, row);
 
         row += UI_ACTIONS_GAP;
 

@@ -5,7 +5,9 @@
 #define SDL_H                  600
 
 #define UI_MAX_ILLUSTRATIONS   32
-#define UI_MAX_SPRITES         16
+#define UI_MAX_SPRITES         32
+#define UI_ENEMY_SPRITE_DIR    "gfx/enemies"   /* <dir>/<enemies[].sprite.file>.png */
+#define UI_NPC_SPRITE_DIR      "gfx/npcs"      /* <dir>/<npcs[].sprite.file>.png */
 #define UI_SPRITE_CLIP_TO_ILLUSTRATION  1
 
 
